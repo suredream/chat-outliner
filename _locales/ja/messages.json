@@ -1,0 +1,18 @@
+{
+   "attachmentLabel": {
+      "description": "Label for a user message that contains only an attachment and no text.",
+      "message": "[添付ファイル]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "クリックしてピン留め"
+   },
+   "emptyTocMessage": {
+      "description": "目次が空の場合に表示されるメッセージ。",
+      "message": "会話が始まると、ここにディレクトリが記録されます。"
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "ピン留めを解除"
+   }
+}

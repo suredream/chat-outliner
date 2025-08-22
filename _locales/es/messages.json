@@ -1,0 +1,18 @@
+{
+   "attachmentLabel": {
+      "description": "Label for a user message that contains only an attachment and no text.",
+      "message": "[Archivo adjunto]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "Hacer clic para fijar"
+   },
+   "emptyTocMessage": {
+      "description": "Mensaje que se muestra cuando la tabla de contenido está vacía.",
+      "message": "Una vez que comience la conversación, el directorio se registrará aquí."
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "Quitar"
+   }
+}

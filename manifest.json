@@ -1,0 +1,48 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "images/logo_128.png",
+      "16": "images/logo_16.png",
+      "32": "images/logo_32.png",
+      "48": "images/logo_48.png"
+    },
+    "default_title": "Chat Outliner"
+  },
+  "content_scripts": [
+    {
+      "css": ["vendor/tippy.css", "styles.css"],
+      "js": [
+        "vendor/popper.min.js",
+        "vendor/tippy-bundle.umd.min.js",
+        "content.js"
+      ],
+      "matches": [
+        "https://gemini.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ]
+    }
+  ],
+  "default_locale": "en",
+  "description": "Quickly navigate your Gemini and ChatGPT chats with a clickable outline. Never get lost in long conversations again.",
+  "author": "Jun Xiong (junxiong360@gmail.com)",
+  "homepage_url": "https://github.com/suredream/chat-outliner",
+  "icons": {
+    "128": "images/logo_128.png",
+    "16": "images/logo_16.png",
+    "32": "images/logo_32.png",
+    "48": "images/logo_48.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0JeIS5oK9z9aI5SFbCZ9/GN/iTlkcdO3FgSZdySaW7oA+RmFdBnoZHkbXdYPxpU/Grv/TSTJZ56prrwS4uzpYOYV3pDQHoabpjnU1nFAVL0IaJIjlnzeLvfpjuwwqF1sBdIGnOPM1Z9nzGmEtcKkglu7S1wXAQHMWwfs5ycyL7RpYoL/gri6cHkvA0yJUYHS4Mp/+Ed6ZWu3a+2rVOT7j6zBQ6bd2xMdxKiOJJCUKazD8hZSMFE86Eur83vOKgf9mB2t/jH9hVwPAvRviG83NfTuH+Lns7gsjwwpobwyIpEIqtnqPqn0+XnpVHQSpOY+UufFWNL/yfFSkuHGEruEfwIDAQAB",
+  "manifest_version": 3,
+  "name": "Chat Outliner for Gemini & ChatGPT",
+  "permissions": [],
+  "update_url": "https://clients2.google.com/service/update2/crx",
+  "version": "0.0.1",
+  "web_accessible_resources": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "resources": ["images/*.png"]
+    }
+  ]
+}

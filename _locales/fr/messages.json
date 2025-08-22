@@ -1,0 +1,18 @@
+{
+   "attachmentLabel": {
+      "description": "Label for a user message that contains only an attachment and no text.",
+      "message": "[Pièce jointe]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "Cliquer pour épingler"
+   },
+   "emptyTocMessage": {
+      "description": "Message affiché lorsque la table des matières est vide.",
+      "message": "Une fois la conversation commencée, le répertoire sera enregistré ici."
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "Détacher"
+   }
+}

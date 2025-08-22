@@ -1,0 +1,387 @@
+!function() {
+    "use strict";
+
+    // Debug configuration
+    const DEBUG = true;
+    const debug = {
+        log: (...args) => {
+            if (DEBUG) console.log('[Chat Outline Debug]', ...args);
+        },
+        warn: (...args) => {
+            if (DEBUG) console.warn('[Chat Outline Warning]', ...args);
+        },
+        error: (...args) => {
+            if (DEBUG) console.error('[Chat Outline Error]', ...args);
+        }
+    };
+
+    // Platform detection
+    const PLATFORMS = {
+        GEMINI: 'gemini',
+        CHATGPT: 'chatgpt'
+    };
+
+    let currentPlatform = null;
+    
+    function detectPlatform() {
+        const hostname = window.location.hostname;
+        debug.log('Detecting platform for hostname:', hostname);
+        
+        if (hostname.includes('gemini.google.com')) {
+            currentPlatform = PLATFORMS.GEMINI;
+        } else if (hostname.includes('chatgpt.com') || hostname.includes('chat.openai.com')) {
+            currentPlatform = PLATFORMS.CHATGPT;
+        }
+        
+        debug.log('Detected platform:', currentPlatform);
+        return currentPlatform;
+    }
+
+    // Platform-specific selectors
+    const SELECTORS = {
+        [PLATFORMS.GEMINI]: {
+            chatContainer: 'chat-window',
+            userQuery: 'user-query',
+            queryText: '.query-text',
+            messageContent: '.message-content, rich-text-viewer',
+            fileIcon: '.new-file-icon, .preview-image'
+        },
+        [PLATFORMS.CHATGPT]: {
+            chatContainer: 'main',
+            userQuery: '[data-message-author-role="user"]',
+            queryText: '.whitespace-pre-wrap',
+            messageContent: '.whitespace-pre-wrap',
+            fileIcon: 'img[alt*="Uploaded"], .file-upload-icon'
+        }
+    };
+
+    function getSelectors() {
+        return SELECTORS[currentPlatform] || SELECTORS[PLATFORMS.GEMINI];
+    }
+
+    function updateTOC(popover, chatContainer) {
+        debug.log('Updating TOC for platform:', currentPlatform);
+        
+        const list = popover.querySelector("ul");
+        if (!list || !chatContainer) {
+            debug.warn('Missing list or chat container');
+            return;
+        }
+
+        list.innerHTML = "";
+        const selectors = getSelectors();
+        const userQueries = chatContainer.querySelectorAll(selectors.userQuery);
+        
+        debug.log('Found user queries:', userQueries.length);
+
+        if (userQueries.length === 0) {
+            const emptyMessage = chrome.i18n.getMessage("emptyTocMessage");
+            const listItem = document.createElement("li");
+            listItem.textContent = emptyMessage;
+            listItem.style.padding = "10px";
+            listItem.style.textAlign = "center";
+            listItem.style.color = "#888";
+            list.appendChild(listItem);
+            debug.log('No user queries found, showing empty message');
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        userQueries.forEach((query, index) => {
+            debug.log(`Processing query ${index + 1}:`, query);
+            
+            let text = "";
+            
+            // Try different selectors to get text content
+            const textElement = query.querySelector(selectors.queryText) || 
+                              query.querySelector(selectors.messageContent);
+            
+            if (textElement) {
+                text = textElement.innerText;
+            } else {
+                text = query.innerText;
+            }
+
+            text = text.trim();
+            debug.log(`Extracted text for query ${index + 1}:`, text.substring(0, 50) + '...');
+
+            // Process text according to custom rules
+            let displayTextContent = text;
+            let shouldSkip = false;
+
+            if (text) {
+                // Rule 3: Skip simple affirmative responses
+                const lowercaseText = text.toLowerCase();
+                if (lowercaseText === "好" || lowercaseText === "好的" || lowercaseText === "ok") {
+                    shouldSkip = true;
+                    debug.log(`Skipping query ${index + 1} due to simple response: "${text}"`);
+                }
+
+                // Rule 1 & 2: Handle # hashtag logic
+                if (!shouldSkip) {
+                    const hashIndex = text.indexOf('#');
+                    if (hashIndex !== -1 && hashIndex < text.length - 1) {
+                        const afterHash = text.substring(hashIndex + 1).trim();
+                        if (afterHash.length > 0) {
+                            displayTextContent = afterHash;
+                            debug.log(`Using hashtag content for query ${index + 1}: "${afterHash}"`);
+                        }
+                    }
+                    // If no # or empty after #, use full text (Rule 2)
+                }
+            }
+
+            // Check for file attachments
+            const fileIcon = query.querySelector(selectors.fileIcon);
+
+            if ((text || fileIcon) && !shouldSkip) {
+                const listItem = document.createElement("li");
+                const button = document.createElement("button");
+                button.className = "toc-item-button";
+
+                // Add file icon if present
+                if (fileIcon) {
+                    const iconClone = fileIcon.cloneNode(true);
+                    iconClone.className = "toc-file-icon";
+                    button.appendChild(iconClone);
+                    debug.log(`Added file icon for query ${index + 1}`);
+                }
+
+                // Add text content
+                const textSpan = document.createElement("span");
+                textSpan.className = "toc-item-text";
+                
+                const displayText = displayTextContent ? 
+                    displayTextContent.substring(0, 80) + (displayTextContent.length > 80 ? "..." : "") : 
+                    chrome.i18n.getMessage("attachmentLabel");
+                
+                textSpan.textContent = displayText;
+                button.appendChild(textSpan);
+
+                button.title = displayTextContent || "Attachment";
+                button.onclick = (event) => {
+                    event.stopPropagation();
+                    debug.log(`Scrolling to query ${index + 1}`);
+                    query.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                    hideTOC();
+                };
+
+                listItem.appendChild(button);
+                fragment.appendChild(listItem);
+            }
+        });
+
+        list.appendChild(fragment);
+        debug.log('TOC updated with', userQueries.length, 'items');
+    }
+
+    function showTOC() {
+        const popover = document.getElementById("chat-toc-popover");
+        if (popover && !popover.classList.contains("hidden")) {
+            debug.log('TOC already visible');
+            return;
+        }
+
+        const icon = document.getElementById("chat-entry-icon");
+        const chatContainer = getChatContainer();
+        
+        if (popover && icon && chatContainer) {
+            debug.log('Showing TOC');
+            updateTOC(popover, chatContainer);
+            popover.classList.remove("hidden");
+        }
+    }
+
+    function hideTOC() {
+        const popover = document.getElementById("chat-toc-popover");
+        if (popover && popover.classList.contains("pinned")) {
+            debug.log('TOC is pinned, not hiding');
+            return;
+        }
+
+        const icon = document.getElementById("chat-entry-icon");
+        if (popover) {
+            debug.log('Hiding TOC');
+            popover.classList.add("hidden");
+        }
+        if (icon) {
+            icon.classList.remove("active");
+        }
+    }
+
+    function getChatContainer() {
+        const selectors = getSelectors();
+        return document.querySelector(selectors.chatContainer);
+    }
+
+    function createTOCUI(container) {
+        debug.log('Creating TOC UI for container:', container);
+        
+        // Ensure container has relative positioning
+        if (window.getComputedStyle(container).position === "static") {
+            container.style.position = "relative";
+        }
+
+        // Create popover
+        const popover = document.createElement("div");
+        popover.id = "chat-toc-popover";
+        popover.classList.add("hidden");
+        popover.appendChild(document.createElement("ul"));
+        container.appendChild(popover);
+
+        // Create entry icon
+        const icon = document.createElement("div");
+        icon.id = "chat-entry-icon";
+        icon.innerHTML = '<div id="chat-pin-badge"></div>';
+        container.appendChild(icon);
+
+        // Setup tooltips
+        const tooltip = tippy(icon, {
+            content: chrome.i18n.getMessage("clickToPin"),
+            placement: "right",
+            animation: "shift-away-subtle",
+            arrow: false,
+            theme: "chat-tooltip",
+            duration: [null, 0]
+        });
+
+        let hideTimeout;
+
+        // Mouse event handlers
+        const addHoverHandlers = (element) => {
+            element.addEventListener("mouseenter", () => {
+                if (!popover.classList.contains("pinned")) {
+                    clearTimeout(hideTimeout);
+                    showTOC();
+                }
+            });
+
+            element.addEventListener("mouseleave", () => {
+                hideTimeout = setTimeout(hideTOC, 300);
+            });
+        };
+
+        addHoverHandlers(icon);
+        addHoverHandlers(popover);
+
+        // Click handler for pinning
+        icon.addEventListener("click", (event) => {
+            event.stopPropagation();
+            tooltip.hide();
+            
+            clearTimeout(hideTimeout);
+            const isPinned = popover.classList.toggle("pinned");
+            icon.classList.toggle("active");
+            
+            if (isPinned) {
+                showTOC();
+            }
+            
+            const tooltipMessage = isPinned ? 
+                chrome.i18n.getMessage("unpin") : 
+                chrome.i18n.getMessage("clickToPin");
+            tooltip.setContent(tooltipMessage);
+            
+            debug.log('TOC pinned state changed:', isPinned);
+        });
+
+        // Setup mutation observer for dynamic updates
+        const observer = new MutationObserver((mutations) => {
+            let hasNewMessages = false;
+            
+            for (const mutation of mutations) {
+                if (mutation.type === "childList") {
+                    for (const node of mutation.addedNodes) {
+                        if (node.nodeType === 1) {
+                            const selectors = getSelectors();
+                            if (node.matches && (node.matches(selectors.userQuery) || 
+                                node.querySelector && node.querySelector(selectors.userQuery))) {
+                                hasNewMessages = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (hasNewMessages) break;
+                }
+            }
+
+            if (hasNewMessages && !popover.classList.contains("hidden")) {
+                debug.log('New messages detected, updating TOC');
+                clearTimeout(window.chatTocUpdater);
+                window.chatTocUpdater = setTimeout(() => updateTOC(popover, container), 300);
+            }
+        });
+
+        observer.observe(container, {
+            childList: true,
+            subtree: true
+        });
+
+        debug.log('TOC UI created successfully');
+    }
+
+    function initializeTOC(element) {
+        if (element.nodeType !== 1) return;
+
+        const selectors = getSelectors();
+        
+        // Check if element is a chat container
+        if (element.matches && element.matches(selectors.chatContainer)) {
+            if (!element.querySelector("#chat-entry-icon")) {
+                debug.log('Initializing TOC for chat container:', element);
+                createTOCUI(element);
+            }
+        }
+
+        // Check for chat containers within the element
+        if (element.querySelectorAll) {
+            element.querySelectorAll(selectors.chatContainer).forEach(container => {
+                if (!container.querySelector("#chat-entry-icon")) {
+                    debug.log('Initializing TOC for nested chat container:', container);
+                    createTOCUI(container);
+                }
+            });
+        }
+    }
+
+    // Main initialization
+    function init() {
+        debug.log('Initializing Chat Outline extension');
+        
+        if (!detectPlatform()) {
+            debug.error('Unknown platform, extension will not work');
+            return;
+        }
+
+        // Initialize existing containers
+        initializeTOC(document.body);
+
+        // Watch for new containers
+        const mainObserver = new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                for (const node of mutation.addedNodes) {
+                    initializeTOC(node);
+                }
+            }
+        });
+
+        mainObserver.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+        debug.log('Chat Outline extension initialized successfully');
+    }
+
+    // Start when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+}();

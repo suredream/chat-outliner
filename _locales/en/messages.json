@@ -1,0 +1,26 @@
+{
+   "attachmentLabel": {
+      "description": "Label for a user message that contains only an attachment and no text.",
+      "message": "[Attachment]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "Click to pin"
+   },
+   "emptyTocMessage": {
+      "description": "Message displayed when the table of contents is empty.",
+      "message": "No user prompts found in this chat yet."
+   },
+   "extensionDescription": {
+      "description": "A brief description of the extension.",
+      "message": "Generates a table of contents for your Gemini and ChatGPT chats for easy navigation."
+   },
+   "extensionName": {
+      "description": "The name of the extension.",
+      "message": "Chat Outline for Gemini & ChatGPT"
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "Unpin"
+   }
+}

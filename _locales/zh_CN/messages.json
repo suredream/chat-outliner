@@ -1,0 +1,17 @@
+{
+   "attachmentLabel": {
+      "message": "[附件]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "点击固定"
+   },
+   "emptyTocMessage": {
+      "description": "当目录为空时显示的消息。",
+      "message": "对话开始后，目录将记录在此处。"
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "取消固定"
+   }
+}

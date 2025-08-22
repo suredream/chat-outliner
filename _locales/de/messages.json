@@ -1,0 +1,18 @@
+{
+   "attachmentLabel": {
+      "description": "Label for a user message that contains only an attachment and no text.",
+      "message": "[Anhang]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "Klicken zum Anheften"
+   },
+   "emptyTocMessage": {
+      "description": "Nachricht, die angezeigt wird, wenn das Inhaltsverzeichnis leer ist.",
+      "message": "Sobald die Konversation beginnt, wird das Verzeichnis hier aufgezeichnet."
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "Lösen"
+   }
+}

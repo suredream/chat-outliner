@@ -1,0 +1,17 @@
+{
+   "attachmentLabel": {
+      "message": "[첨부 파일]"
+   },
+   "clickToPin": {
+      "description": "Tooltip for the entry icon when the outline is not pinned.",
+      "message": "클릭하여 고정"
+   },
+   "emptyTocMessage": {
+      "description": "목차가 비어있을 때 표시되는 메시지입니다.",
+      "message": "대화가 시작되면 여기에 디렉토리가 기록됩니다。"
+   },
+   "unpin": {
+      "description": "Tooltip for the entry icon when the outline is pinned.",
+      "message": "고정 해제"
+   }
+}
