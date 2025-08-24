@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Outliner - Advanced Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-container">
+    <!-- Header -->
+    <header class="options-header">
+      <div class="header-content">
+        <img src="images/logo_48.png" alt="Chat Outliner" class="header-logo">
+        <div class="header-text">
+          <h1 class="header-title">Chat Outliner</h1>
+          <p class="header-subtitle">Advanced Settings & Configuration</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="options-main">
+      <!-- API Configuration Section -->
+      <section class="settings-section">
+        <h2 class="section-title">API Configuration</h2>
+        <div class="section-content">
+          <div class="setting-group">
+            <label class="setting-label">Google AI API Key</label>
+            <div class="input-group">
+              <input 
+                type="password" 
+                id="google-api-key" 
+                class="setting-input"
+                placeholder="Enter your Google AI API key..."
+              >
+              <button id="toggle-visibility" class="btn-icon" title="Toggle visibility">👁️</button>
+            </div>
+            <p class="setting-description">
+              Required for AI summary features. 
+              <a href="https://makersuite.google.com/app/apikey" target="_blank">Get your API key →</a>
+            </p>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">Jina Reader API Key</label>
+            <div class="input-group">
+              <input 
+                type="password" 
+                id="jina-api-key" 
+                class="setting-input"
+                placeholder="Optional - leave empty for free tier"
+              >
+            </div>
+            <p class="setting-description">
+              Optional. Improves page content extraction quality.
+              <a href="https://jina.ai/reader/" target="_blank">Learn more →</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature Settings Section -->
+      <section class="settings-section">
+        <h2 class="section-title">Feature Settings</h2>
+        <div class="section-content">
+          <div class="setting-group">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label class="setting-label">Auto Outline</label>
+                <p class="setting-description">Automatically show outline when visiting supported chat platforms</p>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="auto-outline" class="toggle-input">
+                <label for="auto-outline" class="toggle-label">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label class="setting-label">Context Menus</label>
+                <p class="setting-description">Enable right-click menu tools on chat platforms</p>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="context-menus" class="toggle-input">
+                <label for="context-menus" class="toggle-label">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label class="setting-label">Export Feature</label>
+                <p class="setting-description">Enable conversation export to markdown files</p>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="export-enabled" class="toggle-input">
+                <label for="export-enabled" class="toggle-label">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label class="setting-label">AI Summary</label>
+                <p class="setting-description">Enable AI-powered page summaries</p>
+              </div>
+              <div class="toggle-switch">
+                <input type="checkbox" id="summary-enabled" class="toggle-input">
+                <label for="summary-enabled" class="toggle-label">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Preferences Section -->
+      <section class="settings-section">
+        <h2 class="section-title">Preferences</h2>
+        <div class="section-content">
+          <div class="setting-group">
+            <label class="setting-label">Summary Length</label>
+            <select id="summary-length" class="setting-select">
+              <option value="short">Short (2-3 sentences)</option>
+              <option value="medium">Medium (1-2 paragraphs)</option>
+              <option value="long">Long (detailed with key points)</option>
+            </select>
+            <p class="setting-description">Default length for AI-generated summaries</p>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">Export Format</label>
+            <select id="export-format" class="setting-select">
+              <option value="markdown">Markdown (.md)</option>
+              <option value="text">Plain Text (.txt)</option>
+            </select>
+            <p class="setting-description">Default format for conversation exports</p>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label">AI Output Language</label>
+            <select id="output-language" class="setting-select">
+              <option value="zh-CN">中文 (简体)</option>
+              <option value="zh-TW">中文 (繁體)</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+            </select>
+            <p class="setting-description">Default language for AI responses (requires custom prompts)</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Support Information Section -->
+      <section class="settings-section">
+        <h2 class="section-title">Support & Information</h2>
+        <div class="section-content">
+          <div class="info-grid">
+            <div class="info-card">
+              <h3>Supported Platforms</h3>
+              <ul class="platform-list">
+                <li>ChatGPT (chatgpt.com)</li>
+                <li>OpenAI Chat (chat.openai.com)</li>
+                <li>Google Gemini (gemini.google.com)</li>
+              </ul>
+            </div>
+
+            <div class="info-card">
+              <h3>Version Information</h3>
+              <p>Version: <span id="version">0.0.1</span></p>
+              <p>Last Updated: <span id="last-updated">-</span></p>
+              <div class="action-buttons">
+                <button id="reset-settings" class="btn-secondary">Reset to Defaults</button>
+                <button id="export-settings" class="btn-secondary">Export Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Save Bar -->
+    <div class="save-bar" id="save-bar">
+      <div class="save-content">
+        <span class="save-message">You have unsaved changes</span>
+        <div class="save-actions">
+          <button id="discard-changes" class="btn-text">Discard</button>
+          <button id="save-changes" class="btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Saving settings...</p>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

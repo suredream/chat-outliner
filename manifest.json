@@ -6,7 +6,8 @@
       "32": "images/logo_32.png",
       "48": "images/logo_48.png"
     },
-    "default_title": "Chat Outliner"
+    "default_title": "Chat Outliner",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {
@@ -36,13 +37,35 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0JeIS5oK9z9aI5SFbCZ9/GN/iTlkcdO3FgSZdySaW7oA+RmFdBnoZHkbXdYPxpU/Grv/TSTJZ56prrwS4uzpYOYV3pDQHoabpjnU1nFAVL0IaJIjlnzeLvfpjuwwqF1sBdIGnOPM1Z9nzGmEtcKkglu7S1wXAQHMWwfs5ycyL7RpYoL/gri6cHkvA0yJUYHS4Mp/+Ed6ZWu3a+2rVOT7j6zBQ6bd2xMdxKiOJJCUKazD8hZSMFE86Eur83vOKgf9mB2t/jH9hVwPAvRviG83NfTuH+Lns7gsjwwpobwyIpEIqtnqPqn0+XnpVHQSpOY+UufFWNL/yfFSkuHGEruEfwIDAQAB",
   "manifest_version": 3,
   "name": "Chat Outliner for Gemini & ChatGPT",
-  "permissions": [],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "downloads",
+    "activeTab",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "https://r.jina.ai/*"
+  ],
   "update_url": "https://clients2.google.com/service/update2/crx",
   "version": "0.0.1",
   "web_accessible_resources": [
     {
       "matches": ["https://gemini.google.com/*"],
       "resources": ["images/*.png"]
+    },
+    {
+      "matches": ["<all_urls>"],
+      "resources": ["prompts.json"]
     }
   ]
 }

@@ -1,0 +1,2 @@
+- add chatgtp link on the top
+- more ai prompt to select

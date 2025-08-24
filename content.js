@@ -377,6 +377,197 @@
         debug.log('Chat Outline extension initialized successfully');
     }
 
+    // Message handling for communication with background script and popup
+    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+        debug.log('Message received:', request);
+        
+        try {
+            switch (request.action) {
+                case 'getStatus':
+                    sendResponse({
+                        success: true,
+                        data: {
+                            platform: currentPlatform,
+                            outlineActive: !!document.querySelector('.chat-outline-container'),
+                            messagesCount: getMessageCount()
+                        }
+                    });
+                    break;
+                    
+                case 'test':
+                    sendResponse({
+                        success: true,
+                        message: 'Content script is working!'
+                    });
+                    break;
+                    
+                case 'exportConversation':
+                    const conversationData = extractConversationData();
+                    sendResponse({
+                        success: true,
+                        data: conversationData
+                    });
+                    break;
+                    
+                case 'copyToClipboard':
+                    copyToClipboard(request.data);
+                    sendResponse({ success: true });
+                    break;
+                    
+                default:
+                    sendResponse({
+                        success: false,
+                        error: 'Unknown action: ' + request.action
+                    });
+            }
+        } catch (error) {
+            debug.error('Message handler error:', error);
+            sendResponse({
+                success: false,
+                error: error.message
+            });
+        }
+        
+        return true; // Keep message channel open for async responses
+    });
+    
+    // Helper function to get message count
+    function getMessageCount() {
+        if (!currentPlatform || !SELECTORS[currentPlatform]) return 0;
+        
+        const selector = SELECTORS[currentPlatform].userQuery;
+        return document.querySelectorAll(selector).length;
+    }
+    
+    // Helper function to extract conversation data
+    function extractConversationData() {
+        const conversationData = {
+            platform: currentPlatform,
+            url: window.location.href,
+            timestamp: new Date().toISOString(),
+            messages: []
+        };
+        
+        if (!currentPlatform || !SELECTORS[currentPlatform]) {
+            return conversationData;
+        }
+        
+        const selectors = SELECTORS[currentPlatform];
+        
+        // Get all message containers based on platform
+        let messageElements = [];
+        
+        if (currentPlatform === PLATFORMS.CHATGPT) {
+            // For ChatGPT, get all user and assistant messages
+            const userMessages = document.querySelectorAll('[data-message-author-role="user"]');
+            const assistantMessages = document.querySelectorAll('[data-message-author-role="assistant"]');
+            
+            // Combine and sort by DOM order
+            const allMessages = [...userMessages, ...assistantMessages];
+            messageElements = allMessages.sort((a, b) => {
+                return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+            });
+            
+        } else if (currentPlatform === PLATFORMS.GEMINI) {
+            // For Gemini, get both user queries and AI responses
+            const userQueries = document.querySelectorAll(selectors.userQuery);
+            const aiResponses = document.querySelectorAll('[data-message-author-role="assistant"], .response-container, .model-response-text');
+            
+            // Combine and sort by DOM order
+            const allMessages = [...userQueries, ...aiResponses];
+            messageElements = allMessages.sort((a, b) => {
+                return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+            });
+        }
+        
+        messageElements.forEach((element, index) => {
+            try {
+                const messageData = {
+                    index: index + 1,
+                    role: 'user', // Default to user, will be updated based on platform
+                    content: '',
+                    hasAttachments: false
+                };
+                
+                // Extract content based on platform
+                if (currentPlatform === PLATFORMS.CHATGPT) {
+                    const role = element.getAttribute('data-message-author-role');
+                    messageData.role = role || 'user';
+                    
+                    const contentElement = element.querySelector('.whitespace-pre-wrap, [data-message-content], .markdown');
+                    messageData.content = contentElement ? contentElement.textContent.trim() : '';
+                    
+                } else if (currentPlatform === PLATFORMS.GEMINI) {
+                    // Determine if this is a user query or AI response
+                    const isUserQuery = element.matches(selectors.userQuery);
+                    messageData.role = isUserQuery ? 'user' : 'assistant';
+                    
+                    if (isUserQuery) {
+                        // User query
+                        const contentElement = element.querySelector(selectors.queryText);
+                        messageData.content = contentElement ? contentElement.textContent.trim() : '';
+                        
+                        // Check for file attachments
+                        const fileIcon = element.querySelector(selectors.fileIcon);
+                        messageData.hasAttachments = !!fileIcon;
+                    } else {
+                        // AI response - try different selectors
+                        const contentSelectors = [
+                            '.model-response-text',
+                            '.response-container .markdown',
+                            '.response-container',
+                            selectors.messageContent
+                        ];
+                        
+                        for (const selector of contentSelectors) {
+                            const contentElement = element.querySelector(selector);
+                            if (contentElement && contentElement.textContent.trim()) {
+                                messageData.content = contentElement.textContent.trim();
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                if (messageData.content) {
+                    conversationData.messages.push(messageData);
+                }
+                
+            } catch (error) {
+                debug.error('Error extracting message data:', error);
+            }
+        });
+        
+        debug.log('Extracted conversation data:', conversationData);
+        return conversationData;
+    }
+    
+    // Helper function to copy text to clipboard
+    async function copyToClipboard(text) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                debug.log('Text copied to clipboard via Clipboard API');
+            } else {
+                // Fallback method
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                textArea.style.top = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                document.execCommand('copy');
+                textArea.remove();
+                debug.log('Text copied to clipboard via fallback method');
+            }
+        } catch (error) {
+            debug.error('Failed to copy to clipboard:', error);
+            throw error;
+        }
+    }
+
     // Start when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);

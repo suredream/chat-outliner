@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Outliner Settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <div class="popup-header">
+      <img src="images/logo_32.png" alt="Chat Outliner" class="logo">
+      <h1 class="title">Chat Outliner</h1>
+      <div class="version">v0.0.1</div>
+    </div>
+
+    <!-- Status Section -->
+    <div class="status-section">
+      <div class="status-item" id="outline-status">
+        <span class="status-label">Outline Feature</span>
+        <span class="status-value" id="outline-status-value">Active</span>
+        <div class="status-indicator" id="outline-indicator"></div>
+      </div>
+    </div>
+
+    <!-- Quick Settings -->
+    <div class="settings-section">
+      <h2 class="section-title">Quick Settings</h2>
+      
+      <!-- API Key Status -->
+      <div class="setting-item">
+        <div class="setting-header">
+          <span class="setting-label">Google AI API Key</span>
+          <span class="api-status" id="google-api-status">Not Set</span>
+        </div>
+        <div class="setting-controls">
+          <input 
+            type="password" 
+            id="google-api-key" 
+            class="api-input"
+            placeholder="Enter your Google AI API key..."
+            maxlength="200"
+          >
+          <button id="save-google-api" class="btn-save" disabled>Save</button>
+        </div>
+        <div class="setting-help">
+          <a href="https://makersuite.google.com/app/apikey" target="_blank" class="help-link">
+            Get your API key from Google AI Studio →
+          </a>
+        </div>
+      </div>
+
+      <!-- Feature Toggles -->
+      <div class="setting-item">
+        <div class="setting-header">
+          <span class="setting-label">Context Menus</span>
+        </div>
+        <div class="toggle-switch">
+          <input type="checkbox" id="context-menus-toggle" class="toggle-input">
+          <label for="context-menus-toggle" class="toggle-label">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-text">Enable right-click menu tools</span>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-header">
+          <span class="setting-label">Export Feature</span>
+        </div>
+        <div class="toggle-switch">
+          <input type="checkbox" id="export-toggle" class="toggle-input">
+          <label for="export-toggle" class="toggle-label">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-text">Enable conversation export</span>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-header">
+          <span class="setting-label">AI Summary</span>
+        </div>
+        <div class="toggle-switch">
+          <input type="checkbox" id="summary-toggle" class="toggle-input">
+          <label for="summary-toggle" class="toggle-label">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-text">Enable AI-powered summaries</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions-section">
+      <button id="test-current-tab" class="btn-primary">
+        <span class="btn-icon">🔍</span>
+        Test on Current Tab
+      </button>
+      
+      <button id="open-options" class="btn-secondary">
+        <span class="btn-icon">⚙️</span>
+        Advanced Settings
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="popup-footer">
+      <div class="platform-support">
+        <span class="support-label">Supported platforms:</span>
+        <div class="platform-icons">
+          <span class="platform-tag">ChatGPT</span>
+          <span class="platform-tag">Gemini</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#" id="help-link" class="footer-link">Help</a>
+        <a href="https://github.com/suredream/chat-outliner" target="_blank" class="footer-link">GitHub</a>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Saving settings...</div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification hidden">
+      <div class="notification-content">
+        <span class="notification-icon"></span>
+        <span class="notification-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

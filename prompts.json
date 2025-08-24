@@ -1,0 +1,51 @@
+[
+  {
+    "id": "summary",
+    "title": "AI 摘要",
+    "prompt": "请用中文生成这个内容的摘要，控制在200字以内，突出核心要点",
+    "active": true,
+    "category": "summary"
+  },
+  {
+    "id": "review",
+    "title": "深度评析",
+    "prompt": "请以读者的角度，针对这个内容提出5个有深度的问题，用中文回复",
+    "active": true,
+    "category": "analysis"
+  },
+  {
+    "id": "keypoints",
+    "title": "要点提取",
+    "prompt": "请提取这个内容的关键要点，用中文以条目形式列出，每条不超过50字",
+    "active": true,
+    "category": "extract"
+  },
+  {
+    "id": "translate",
+    "title": "中文翻译",
+    "prompt": "请将以下内容翻译成简洁流畅的中文，保持原意",
+    "active": true,
+    "category": "translate"
+  },
+  {
+    "id": "explain",
+    "title": "通俗解释",
+    "prompt": "请用通俗易懂的中文解释这个内容，就像给初学者讲解一样",
+    "active": true,
+    "category": "explain"
+  },
+  {
+    "id": "pros_cons",
+    "title": "利弊分析",
+    "prompt": "请分析这个内容涉及的利弊，分别列出优点和缺点，用中文回复",
+    "active": false,
+    "category": "analysis"
+  },
+  {
+    "id": "action_items",
+    "title": "行动建议",
+    "prompt": "基于这个内容，请提出3-5个具体可行的行动建议，用中文回复",
+    "active": false,
+    "category": "action"
+  }
+]
