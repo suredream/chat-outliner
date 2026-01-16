@@ -27,6 +27,145 @@
         return fallback;
     }
 
+    function getChatTitle() {
+        return (document.title || "chat").trim();
+    }
+
+    function sanitizeFilename(name) {
+        const cleaned = name
+            .replace(/[\\/:*?"<>|]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        return cleaned || "chat";
+    }
+
+    function normalizeHeaderText(text) {
+        return text.replace(/\s+/g, " ").trim();
+    }
+
+    function getMessageContent(element, selectors) {
+        const contentElement = element.querySelector(
+            '.markdown, .whitespace-pre-wrap, [data-message-content]'
+        );
+        return contentElement ? contentElement.textContent.trim() : "";
+    }
+
+    function getMarkdownMessages() {
+        if (!currentPlatform || !SELECTORS[currentPlatform]) return [];
+
+        const selectors = getSelectors();
+        const messages = [];
+
+        if (currentPlatform === PLATFORMS.CHATGPT) {
+            if (isGroupChat()) {
+                const userElements = Array.from(document.querySelectorAll(selectors.groupChatMessage))
+                    .filter((query) => {
+                        if (query.querySelector('[data-message-author-role="assistant"]')) {
+                            return false;
+                        }
+                        return !!query.querySelector(selectors.groupChatUserText);
+                    })
+                    .map((element) => {
+                        const nameElement = element.querySelector(selectors.groupChatUserName);
+                        const name = nameElement ? nameElement.textContent.trim() : "";
+                        const textElement = element.querySelector(selectors.groupChatUserText);
+                        const content = textElement ? textElement.textContent.trim() : "";
+                        const title = name ? `${name}: ${content}` : content;
+                        return { element, role: "user", title, content };
+                    });
+
+                const assistantElements = Array.from(document.querySelectorAll('[data-message-author-role="assistant"]'))
+                    .map((element) => {
+                        const content = getMessageContent(element, selectors);
+                        return { element, role: "assistant", content };
+                    });
+
+                const combined = [...userElements, ...assistantElements].sort((a, b) => {
+                    return a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+                });
+
+                combined.forEach((message) => {
+                    if (message.role === "user" && message.title) {
+                        messages.push(message);
+                    } else if (message.role === "assistant" && message.content) {
+                        messages.push(message);
+                    }
+                });
+            } else {
+                const allMessages = document.querySelectorAll('[data-message-author-role]');
+                allMessages.forEach((element) => {
+                    const role = element.getAttribute('data-message-author-role');
+                    const content = getMessageContent(element, selectors);
+                    if (!content) return;
+                    if (role === "user") {
+                        messages.push({ role: "user", title: content, content });
+                    } else {
+                        messages.push({ role: "assistant", content });
+                    }
+                });
+            }
+        } else if (currentPlatform === PLATFORMS.GEMINI) {
+            const userElements = document.querySelectorAll(selectors.userQuery);
+            const assistantElements = document.querySelectorAll(
+                '[data-message-author-role="assistant"], .response-container, .model-response-text'
+            );
+
+            const combined = [...userElements, ...assistantElements].sort((a, b) => {
+                return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+            });
+
+            combined.forEach((element) => {
+                const isUser = element.matches(selectors.userQuery);
+                if (isUser) {
+                    const textElement = element.querySelector(selectors.queryText);
+                    const content = textElement ? textElement.textContent.trim() : element.textContent.trim();
+                    if (content) {
+                        messages.push({ role: "user", title: content, content });
+                    }
+                } else {
+                    const content = element.textContent.trim();
+                    if (content) {
+                        messages.push({ role: "assistant", content });
+                    }
+                }
+            });
+        }
+
+        return messages;
+    }
+
+    function buildMarkdownExport() {
+        const title = getChatTitle();
+        const parts = [`# ${title}`];
+        const messages = getMarkdownMessages();
+
+        messages.forEach((message) => {
+            if (message.role === "user") {
+                const header = normalizeHeaderText(message.title || message.content || "");
+                if (header) {
+                    parts.push(`## ${header}`);
+                }
+            } else if (message.content) {
+                parts.push(message.content);
+            }
+        });
+
+        return parts.filter(Boolean).join("\n\n");
+    }
+
+    function downloadMarkdownFile(markdown) {
+        const filename = `${sanitizeFilename(getChatTitle())}.md`;
+        const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
     // Platform detection
     const PLATFORMS = {
         GEMINI: 'gemini',
@@ -405,15 +544,52 @@
         popover.appendChild(document.createElement("ul"));
         container.appendChild(popover);
 
-        // Create entry icon
+        // Create toolbar and entry icon
+        const toolbar = document.createElement("div");
+        toolbar.id = "chat-entry-toolbar";
+
         const icon = document.createElement("div");
         icon.id = "chat-entry-icon";
         icon.innerHTML = '<div id="chat-pin-badge"></div>';
-        container.appendChild(icon);
+        toolbar.appendChild(icon);
+
+        const exportButton = document.createElement("button");
+        exportButton.id = "chat-export-button";
+        exportButton.className = "chat-entry-action";
+        exportButton.setAttribute("type", "button");
+        exportButton.setAttribute("aria-label", "Export to Markdown");
+        toolbar.appendChild(exportButton);
+
+        const copyButton = document.createElement("button");
+        copyButton.id = "chat-copy-button";
+        copyButton.className = "chat-entry-action";
+        copyButton.setAttribute("type", "button");
+        copyButton.setAttribute("aria-label", "Copy to Clipboard");
+        toolbar.appendChild(copyButton);
+
+        container.appendChild(toolbar);
 
         // Setup tooltips
         const tooltip = tippy(icon, {
             content: getI18nMessage("clickToPin", "Click to pin"),
+            placement: "right",
+            animation: "shift-away-subtle",
+            arrow: false,
+            theme: "chat-tooltip",
+            duration: [null, 0]
+        });
+
+        tippy(exportButton, {
+            content: "Export to Markdown",
+            placement: "right",
+            animation: "shift-away-subtle",
+            arrow: false,
+            theme: "chat-tooltip",
+            duration: [null, 0]
+        });
+
+        tippy(copyButton, {
+            content: "Copy to Clipboard",
             placement: "right",
             animation: "shift-away-subtle",
             arrow: false,
@@ -438,6 +614,8 @@
         };
 
         addHoverHandlers(icon);
+        addHoverHandlers(exportButton);
+        addHoverHandlers(copyButton);
         addHoverHandlers(popover);
 
         // Click handler for pinning
@@ -468,6 +646,22 @@
                 getI18nMessage("unpin", "Unpin") :
                 getI18nMessage("clickToPin", "Click to pin");
             tooltip.setContent(tooltipMessage);
+        });
+
+        exportButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const markdown = buildMarkdownExport();
+            if (markdown) {
+                downloadMarkdownFile(markdown);
+            }
+        });
+
+        copyButton.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            const markdown = buildMarkdownExport();
+            if (markdown) {
+                await copyToClipboard(markdown);
+            }
         });
 
         // Setup mutation observer for dynamic updates
