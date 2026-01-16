@@ -47,10 +47,10 @@
             fileIcon: '.new-file-icon, .preview-image'
         },
         [PLATFORMS.CHATGPT]: {
-            chatContainer: 'main',
+            chatContainer: 'main, [role="main"], main[role="main"]',
             userQuery: '[data-message-author-role="user"]',
-            queryText: '.whitespace-pre-wrap',
-            messageContent: '.whitespace-pre-wrap',
+            queryText: '.whitespace-pre-wrap, [data-message-content]',
+            messageContent: '.whitespace-pre-wrap, [data-message-content]',
             fileIcon: 'img[alt*="Uploaded"], .file-upload-icon'
         }
     };
@@ -181,19 +181,61 @@
 
     function showTOC() {
         const popover = document.getElementById("chat-toc-popover");
-        if (popover && !popover.classList.contains("hidden")) {
-            debug.log('TOC already visible');
-            return;
-        }
-
         const icon = document.getElementById("chat-entry-icon");
         const chatContainer = getChatContainer();
         
-        if (popover && icon && chatContainer) {
-            debug.log('Showing TOC');
-            updateTOC(popover, chatContainer);
-            popover.classList.remove("hidden");
+        if (!popover) {
+            debug.warn('Popover not found');
+            return;
         }
+        
+        if (!icon) {
+            debug.warn('Icon not found');
+            return;
+        }
+        
+        if (!chatContainer) {
+            debug.warn('Chat container not found');
+            return;
+        }
+        
+        debug.log('Showing TOC', {
+            hasHidden: popover.classList.contains("hidden"),
+            isPinned: popover.classList.contains("pinned"),
+            popoverVisible: window.getComputedStyle(popover).display !== 'none',
+            popoverPosition: {
+                top: popover.offsetTop,
+                left: popover.offsetLeft,
+                width: popover.offsetWidth,
+                height: popover.offsetHeight
+            }
+        });
+        
+        // Always update TOC content
+        updateTOC(popover, chatContainer);
+        
+        // Remove hidden class to show the popover
+        popover.classList.remove("hidden");
+        
+        // Verify it's actually visible
+        setTimeout(() => {
+            const computedStyle = window.getComputedStyle(popover);
+            const isVisible = computedStyle.display !== 'none' && 
+                            computedStyle.visibility !== 'hidden' &&
+                            computedStyle.opacity !== '0';
+            debug.log('TOC visibility check:', {
+                display: computedStyle.display,
+                visibility: computedStyle.visibility,
+                opacity: computedStyle.opacity,
+                isVisible: isVisible,
+                hasHidden: popover.classList.contains("hidden"),
+                rect: popover.getBoundingClientRect()
+            });
+            
+            if (!isVisible) {
+                debug.error('TOC is not visible after showTOC() call');
+            }
+        }, 100);
     }
 
     function hideTOC() {
@@ -215,15 +257,107 @@
 
     function getChatContainer() {
         const selectors = getSelectors();
+        
+        // For ChatGPT, use multiple strategies to find the container
+        if (currentPlatform === PLATFORMS.CHATGPT) {
+            // Strategy 1: Find container via user messages (most reliable)
+            const userMessages = document.querySelectorAll(selectors.userQuery);
+            if (userMessages.length > 0) {
+                // Find the common parent container that contains all user messages
+                let commonParent = null;
+                
+                // Try to find a parent that contains multiple messages
+                for (let i = 0; i < Math.min(userMessages.length, 3); i++) {
+                    let parent = userMessages[i];
+                    let depth = 0;
+                    const maxDepth = 10; // Limit search depth
+                    
+                    while (parent && depth < maxDepth) {
+                        parent = parent.parentElement;
+                        depth++;
+                        
+                        // Check if this parent contains multiple user messages
+                        if (parent && parent.querySelectorAll(selectors.userQuery).length >= Math.min(userMessages.length, 2)) {
+                            // Check if it's a main container (main, role="main", or large container)
+                            if (parent.tagName === 'MAIN' || 
+                                parent.getAttribute('role') === 'main' ||
+                                parent.classList.contains('conversation') ||
+                                (parent.offsetHeight > 500 && parent.offsetWidth > 300)) {
+                                commonParent = parent;
+                                debug.log('Found ChatGPT container via user messages:', commonParent);
+                                return commonParent;
+                            }
+                        }
+                    }
+                }
+                
+                // Fallback: use the first user message's closest main ancestor
+                const firstMessage = userMessages[0];
+                const mainAncestor = firstMessage.closest('main') || 
+                                    firstMessage.closest('[role="main"]') ||
+                                    firstMessage.closest('div[class*="conversation"]') ||
+                                    firstMessage.closest('div[class*="chat"]');
+                
+                if (mainAncestor) {
+                    debug.log('Found ChatGPT container via closest ancestor:', mainAncestor);
+                    return mainAncestor;
+                }
+            }
+            
+            // Strategy 2: Try default selectors
+            const containerSelectors = ['main', '[role="main"]', 'main[role="main"]'];
+            for (const selector of containerSelectors) {
+                const container = document.querySelector(selector);
+                if (container) {
+                    // Verify it might contain chat messages
+                    const hasUserMessages = container.querySelector(selectors.userQuery);
+                    if (hasUserMessages || container.offsetHeight > 400) {
+                        debug.log('Found ChatGPT container via selector:', selector, container);
+                        return container;
+                    }
+                }
+            }
+            
+            // Strategy 3: Find any large container that might be the chat area
+            const largeContainers = document.querySelectorAll('div[class*="conversation"], div[class*="chat"], div[class*="message"]');
+            for (const container of largeContainers) {
+                if (container.offsetHeight > 500 && container.querySelector(selectors.userQuery)) {
+                    debug.log('Found ChatGPT container via large container:', container);
+                    return container;
+                }
+            }
+            
+            debug.warn('Could not find ChatGPT container using any strategy');
+            return null;
+        }
+        
+        // For other platforms, use the default selector
         return document.querySelector(selectors.chatContainer);
     }
 
     function createTOCUI(container) {
-        debug.log('Creating TOC UI for container:', container);
+        debug.log('Creating TOC UI for container:', container, {
+            tagName: container.tagName,
+            id: container.id,
+            className: container.className,
+            position: window.getComputedStyle(container).position,
+            zIndex: window.getComputedStyle(container).zIndex
+        });
         
         // Ensure container has relative positioning
-        if (window.getComputedStyle(container).position === "static") {
+        const containerStyle = window.getComputedStyle(container);
+        if (containerStyle.position === "static" || containerStyle.position === "") {
             container.style.position = "relative";
+            debug.log('Set container position to relative');
+        }
+        
+        // Ensure container has a z-index if needed (for ChatGPT)
+        if (currentPlatform === PLATFORMS.CHATGPT) {
+            const zIndex = parseInt(containerStyle.zIndex) || 0;
+            if (zIndex < 1) {
+                container.style.zIndex = "1";
+                debug.log('Set container z-index to 1');
+            }
         }
 
         // Create popover
@@ -277,16 +411,25 @@
             const isPinned = popover.classList.toggle("pinned");
             icon.classList.toggle("active");
             
+            debug.log('TOC pinned state changed:', {
+                isPinned: isPinned,
+                hasHidden: popover.classList.contains("hidden"),
+                popover: popover
+            });
+            
             if (isPinned) {
+                // When pinning, ensure TOC is shown
+                popover.classList.remove("hidden");
                 showTOC();
+            } else {
+                // When unpinning, hide the TOC
+                hideTOC();
             }
             
             const tooltipMessage = isPinned ? 
                 chrome.i18n.getMessage("unpin") : 
                 chrome.i18n.getMessage("clickToPin");
             tooltip.setContent(tooltipMessage);
-            
-            debug.log('TOC pinned state changed:', isPinned);
         });
 
         // Setup mutation observer for dynamic updates
@@ -357,10 +500,55 @@
             return;
         }
 
-        // Initialize existing containers
-        initializeTOC(document.body);
+        // Retry initialization for ChatGPT (handles dynamic loading)
+        const tryInitialize = (retryCount = 0) => {
+            const maxRetries = 5;
+            const retryDelay = 1000; // 1 second
+            
+            debug.log(`Initialization attempt ${retryCount + 1}/${maxRetries + 1}`);
+            
+            // Try to find chat container
+            const chatContainer = getChatContainer();
+            
+            if (chatContainer) {
+                // Container found, initialize TOC
+                initializeTOC(document.body);
+                debug.log('Chat Outline extension initialized successfully');
+                
+                // Also check if TOC UI was actually created
+                setTimeout(() => {
+                    const icon = document.getElementById("chat-entry-icon");
+                    if (!icon && currentPlatform === PLATFORMS.CHATGPT && retryCount < maxRetries) {
+                        debug.warn('TOC UI not created, retrying...');
+                        tryInitialize(retryCount + 1);
+                    } else if (icon) {
+                        debug.log('TOC UI created successfully');
+                    }
+                }, 500);
+            } else {
+                // Container not found, retry if we haven't exceeded max retries
+                if (retryCount < maxRetries) {
+                    debug.warn(`Chat container not found, retrying in ${retryDelay}ms...`);
+                    setTimeout(() => tryInitialize(retryCount + 1), retryDelay);
+                } else {
+                    debug.error('Failed to initialize: Chat container not found after all retries');
+                    // Still set up observer in case container appears later
+                }
+            }
+        };
 
-        // Watch for new containers
+        // Initialize with delay to ensure page is ready
+        const initDelay = currentPlatform === PLATFORMS.CHATGPT ? 500 : 100;
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                setTimeout(tryInitialize, initDelay);
+            });
+        } else {
+            setTimeout(tryInitialize, initDelay);
+        }
+
+        // Watch for new containers (always set up observer)
         const mainObserver = new MutationObserver((mutations) => {
             for (const mutation of mutations) {
                 for (const node of mutation.addedNodes) {
@@ -374,7 +562,7 @@
             subtree: true
         });
 
-        debug.log('Chat Outline extension initialized successfully');
+        debug.log('Chat Outline extension initialization process started');
     }
 
     // Message handling for communication with background script and popup

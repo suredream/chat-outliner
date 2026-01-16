@@ -108,13 +108,16 @@ body.dark-theme,
 
 #chat-toc-popover.pinned {
     /* Now stays absolute, relying on the parent for positioning */
-    position: absolute;
+    position: absolute !important;
+    display: flex !important;
     /* Enhanced shadow and border for "pinned" state */
     box-shadow:
         0 8px 24px rgba(0, 0, 0, 0.15),
         0 0 2px rgba(0, 0, 0, 0.1);
     /* border: 1px solid var(--toc-hover-bg); */
     animation: pop-in 0.2s ease-out;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 
 #chat-toc-popover ul {
@@ -194,4 +197,30 @@ chat-window.immersives-mode #chat-entry-icon {
 chat-window.immersives-mode #chat-toc-popover {
     top: 45px; /* Position below the icon (40px height + 5px margin) */
     left: 10px;
+}
+
+/* --- ChatGPT Specific Styles --- */
+/* Ensure icon and popover are visible in ChatGPT */
+main #chat-entry-icon,
+[role="main"] #chat-entry-icon {
+    position: fixed !important;
+    top: 36px !important;
+    left: 16px !important;
+    z-index: 99998 !important;
+}
+
+main #chat-toc-popover,
+[role="main"] #chat-toc-popover {
+    position: fixed !important;
+    top: 80px !important;
+    left: 16px !important;
+    z-index: 99999 !important;
+}
+
+main #chat-toc-popover.pinned,
+[role="main"] #chat-toc-popover.pinned {
+    position: fixed !important;
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
