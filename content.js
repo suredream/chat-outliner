@@ -653,6 +653,7 @@
             const markdown = buildMarkdownExport();
             if (markdown) {
                 downloadMarkdownFile(markdown);
+                hideTOC();
             }
         });
 
@@ -661,6 +662,7 @@
             const markdown = buildMarkdownExport();
             if (markdown) {
                 await copyToClipboard(markdown);
+                hideTOC();
             }
         });
 
