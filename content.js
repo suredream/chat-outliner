@@ -15,6 +15,18 @@
         }
     };
 
+    function getI18nMessage(key, fallback = "") {
+        try {
+            if (chrome?.i18n?.getMessage) {
+                const message = chrome.i18n.getMessage(key);
+                return message || fallback;
+            }
+        } catch (error) {
+            debug.warn('Failed to read i18n message:', key, error);
+        }
+        return fallback;
+    }
+
     // Platform detection
     const PLATFORMS = {
         GEMINI: 'gemini',
@@ -51,12 +63,19 @@
             userQuery: '[data-message-author-role="user"]',
             queryText: '.whitespace-pre-wrap, [data-message-content]',
             messageContent: '.whitespace-pre-wrap, [data-message-content]',
-            fileIcon: 'img[alt*="Uploaded"], .file-upload-icon'
+            fileIcon: 'img[alt*="Uploaded"], .file-upload-icon',
+            groupChatMessage: '.group\\/message[data-message-id]',
+            groupChatUserText: '.whitespace-pre-wrap',
+            groupChatUserName: '.text-token-text-secondary.text-xs'
         }
     };
 
     function getSelectors() {
         return SELECTORS[currentPlatform] || SELECTORS[PLATFORMS.GEMINI];
+    }
+
+    function isGroupChat() {
+        return currentPlatform === PLATFORMS.CHATGPT && window.location.pathname.startsWith('/gg/');
     }
 
     function updateTOC(popover, chatContainer) {
@@ -70,12 +89,20 @@
 
         list.innerHTML = "";
         const selectors = getSelectors();
-        const userQueries = chatContainer.querySelectorAll(selectors.userQuery);
+        const userQueries = currentPlatform === PLATFORMS.CHATGPT && isGroupChat()
+            ? Array.from(chatContainer.querySelectorAll(selectors.groupChatMessage))
+                .filter((query) => {
+                    if (query.querySelector('[data-message-author-role="assistant"]')) {
+                        return false;
+                    }
+                    return !!query.querySelector(selectors.groupChatUserText);
+                })
+            : Array.from(chatContainer.querySelectorAll(selectors.userQuery));
         
         debug.log('Found user queries:', userQueries.length);
 
         if (userQueries.length === 0) {
-            const emptyMessage = chrome.i18n.getMessage("emptyTocMessage");
+            const emptyMessage = getI18nMessage("emptyTocMessage", "No messages yet");
             const listItem = document.createElement("li");
             listItem.textContent = emptyMessage;
             listItem.style.padding = "10px";
@@ -92,10 +119,12 @@
             debug.log(`Processing query ${index + 1}:`, query);
             
             let text = "";
+            let speakerName = "";
             
             // Try different selectors to get text content
-            const textElement = query.querySelector(selectors.queryText) || 
-                              query.querySelector(selectors.messageContent);
+            const textElement = (currentPlatform === PLATFORMS.CHATGPT && isGroupChat())
+                ? query.querySelector(selectors.groupChatUserText)
+                : (query.querySelector(selectors.queryText) || query.querySelector(selectors.messageContent));
             
             if (textElement) {
                 text = textElement.innerText;
@@ -105,6 +134,13 @@
 
             text = text.trim();
             debug.log(`Extracted text for query ${index + 1}:`, text.substring(0, 50) + '...');
+
+            if (currentPlatform === PLATFORMS.CHATGPT && isGroupChat()) {
+                const nameElement = query.querySelector(selectors.groupChatUserName);
+                if (nameElement) {
+                    speakerName = nameElement.textContent.trim();
+                }
+            }
 
             // Process text according to custom rules
             let displayTextContent = text;
@@ -154,12 +190,13 @@
                 
                 const displayText = displayTextContent ? 
                     displayTextContent.substring(0, 80) + (displayTextContent.length > 80 ? "..." : "") : 
-                    chrome.i18n.getMessage("attachmentLabel");
+                    getI18nMessage("attachmentLabel", "Attachment");
+                const displayLabel = speakerName ? `${speakerName}: ${displayText}` : displayText;
                 
-                textSpan.textContent = displayText;
+                textSpan.textContent = displayLabel;
                 button.appendChild(textSpan);
 
-                button.title = displayTextContent || "Attachment";
+                button.title = speakerName ? `${speakerName}: ${displayTextContent || "Attachment"}` : (displayTextContent || "Attachment");
                 button.onclick = (event) => {
                     event.stopPropagation();
                     debug.log(`Scrolling to query ${index + 1}`);
@@ -260,8 +297,9 @@
         
         // For ChatGPT, use multiple strategies to find the container
         if (currentPlatform === PLATFORMS.CHATGPT) {
+            const messageSelector = isGroupChat() ? getSelectors().groupChatMessage : getSelectors().userQuery;
             // Strategy 1: Find container via user messages (most reliable)
-            const userMessages = document.querySelectorAll(selectors.userQuery);
+            const userMessages = document.querySelectorAll(messageSelector);
             if (userMessages.length > 0) {
                 // Find the common parent container that contains all user messages
                 let commonParent = null;
@@ -277,7 +315,7 @@
                         depth++;
                         
                         // Check if this parent contains multiple user messages
-                        if (parent && parent.querySelectorAll(selectors.userQuery).length >= Math.min(userMessages.length, 2)) {
+                        if (parent && parent.querySelectorAll(messageSelector).length >= Math.min(userMessages.length, 2)) {
                             // Check if it's a main container (main, role="main", or large container)
                             if (parent.tagName === 'MAIN' || 
                                 parent.getAttribute('role') === 'main' ||
@@ -310,7 +348,7 @@
                 const container = document.querySelector(selector);
                 if (container) {
                     // Verify it might contain chat messages
-                    const hasUserMessages = container.querySelector(selectors.userQuery);
+                    const hasUserMessages = container.querySelector(messageSelector);
                     if (hasUserMessages || container.offsetHeight > 400) {
                         debug.log('Found ChatGPT container via selector:', selector, container);
                         return container;
@@ -321,7 +359,7 @@
             // Strategy 3: Find any large container that might be the chat area
             const largeContainers = document.querySelectorAll('div[class*="conversation"], div[class*="chat"], div[class*="message"]');
             for (const container of largeContainers) {
-                if (container.offsetHeight > 500 && container.querySelector(selectors.userQuery)) {
+                if (container.offsetHeight > 500 && container.querySelector(messageSelector)) {
                     debug.log('Found ChatGPT container via large container:', container);
                     return container;
                 }
@@ -375,7 +413,7 @@
 
         // Setup tooltips
         const tooltip = tippy(icon, {
-            content: chrome.i18n.getMessage("clickToPin"),
+            content: getI18nMessage("clickToPin", "Click to pin"),
             placement: "right",
             animation: "shift-away-subtle",
             arrow: false,
@@ -426,9 +464,9 @@
                 hideTOC();
             }
             
-            const tooltipMessage = isPinned ? 
-                chrome.i18n.getMessage("unpin") : 
-                chrome.i18n.getMessage("clickToPin");
+            const tooltipMessage = isPinned ?
+                getI18nMessage("unpin", "Unpin") :
+                getI18nMessage("clickToPin", "Click to pin");
             tooltip.setContent(tooltipMessage);
         });
 
@@ -623,8 +661,11 @@
     function getMessageCount() {
         if (!currentPlatform || !SELECTORS[currentPlatform]) return 0;
         
-        const selector = SELECTORS[currentPlatform].userQuery;
-        return document.querySelectorAll(selector).length;
+        const selectors = SELECTORS[currentPlatform];
+        if (currentPlatform === PLATFORMS.CHATGPT && isGroupChat()) {
+            return document.querySelectorAll(selectors.groupChatMessage).length;
+        }
+        return document.querySelectorAll(selectors.userQuery).length;
     }
     
     // Helper function to extract conversation data
